@@ -1,20 +1,20 @@
 {
-    "name": "jovian/venusian-lvgl",
-    "description": "LVGL for Venusian Topside: the lvgl drawing engine, through ext-lvgl.",
-    "version": "0.11.0",
+    "name": "jovian/topside-lvgl",
+    "description": "LVGL Vector Graphics Engine integration for Venusian Topside (A VenusianPHP Framework)",
+    "version": "0.11.6",
     "type": "library",
     "keywords": [
         "framework",
         "venusian",
         "topside",
-        "engines",
+        "painting",
         "lvgl"
     ],
     "license": "MIT",
-    "homepage": "https://venusian.projectsaturnstudios.com/ecosystem/jovian/venusian-lvgl/0.11.x",
+    "homepage": "https://venusian.projectsaturnstudios.com/ecosystem/jovian/topside-lvgl/0.11.x",
     "support": {
-        "issues": "https://github.com/jovian-packages/venusian-lvgl/issues",
-        "source": "https://github.com/jovian-packages/venusian-lvgl"
+        "issues": "https://github.com/jovian-packages/topside-lvgl/issues",
+        "source": "https://github.com/jovian-packages/topside-lvgl"
     },
     "authors": [
         {
@@ -25,20 +25,27 @@
     "require": {
         "php": "~8.4.27||^8.5.12",
         "ext-lvgl": "^0.11.0",
-        "venusian/topside": "^0.11.5"
+        "venusian-surface/contracts": "^0.11.6",
+        "venusian-surface/drawing": "^0.11.6",
+        "venusian-surface/fonts": "^0.11.6",
+        "venusian-surface/images": "^0.11.6",
+        "venusian-surface/painting": "^0.11.6",
+        "venusian-voyager/contracts": "^0.11.2",
+        "venusian-voyager/nuts-and-bolts": "^0.11.2"
     },
     "require-dev": {
         "pestphp/pest": "^4",
-        "venusian/framework": "^0.11.0"
+        "venusian/framework": "^0.11.2",
+        "venusian/topside": "^0.11.6"
     },
     "autoload": {
         "psr-4": {
-            "Jovian\\Rendering\\LVGL\\": "src/"
+            "Jovian\\Graphics\\LVGL\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Jovian\\Rendering\\LVGL\\Tests\\": "tests/"
+            "Jovian\\Graphics\\LVGL\\": "tests/"
         }
     },
     "config": {
@@ -53,7 +60,7 @@
         },
         "venusian": {
             "providers": [
-                "Jovian\\Rendering\\LVGL\\Providers\\VenusianLvglServiceProvider"
+                "Jovian\\Graphics\\LVGL\\Providers\\LVGLServiceProvider"
             ]
         }
     },
