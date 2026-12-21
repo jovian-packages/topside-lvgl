@@ -1,35 +1,35 @@
 ---
 type: Runbook
 title: Testing
-description: Pixels read one at a time at points well inside and outside each shape, through LVGL with the memory's true format; each format, each capability both ways, a frame's life; lists from the recorder the application gives; a workbench with path repositories to topside and the framework; zhp and CI.
+description: Verify LVGL painting, image decoding, fonts, text and pixel conversions with Topside 0.12.
 resource: tests/
 tags: [lvgl, pest]
 status: draft
-generated: { by: claude-opus/5.5, at: 2026-12-01T20:00:00Z }
-sources:
-  - id: pest
-    resource: tests/Pest.php
-    title: tests/Pest.php
-  - id: support
-    resource: tests/Support/
-    title: tests/Support
-  - id: ci
-    resource: .github/workflows/tests.yml
-    title: tests.yml
+generated: { by: codex, at: 2026-12-21T19:03:35+00:00 }
 ---
 
-# Steps
+# Local suite
 
-* The suite needs ext-lvgl and stops loudly without it; it checks for no other extension. Each test gets a framework core with topside's providers and this package's, reaches the engine through topside's engine manager, and reads lists from the recorder the application gives.[^pest]
-* A pixel is checked at a point well inside or well outside a shape, read from the memory the frame's `PixelMemory` hands over, one pixel a call, with the truth told to LVGL: a draw buffer in the memory's own format (the frame's own buffer, whose 1-bit palette is in it, or a header over lent memory) drawn with `lv_draw_image` onto a cleared 1 × 1 `ARGB8888` canvas placed so the pixel lands on it, and that one pixel read with `lv_canvas_get_px` (`pixelAt()` in `tests/Support`). LVGL widens every format to 8 bits a channel on the way, and a premultiplied pixel comes back straight. Every expected value is written in the test as LVGL gives it: ThorVG 0.15.3 writes an opaque pixel as 254 in the 32-bit formats. When topside's muxer is built, its `pixel()` replaces this reader, and nothing else changes.[^support]
-* Vertical pages have no LVGL format, so `pixelAt()` refuses a page buffer: their tests assert what the frame states, and pixels are read through topside's muxer once its manager is built.
-* A frame on a surface that lends its memory is checked in a draw buffer LVGL allocates (`lentMemory()`, `lending()` and `lentFrame()` in `tests/Support`), so the tests make no PHP string of pixels.
-* Workbench, never the repo root: copy the package without `vendor/`, `.git` and lock files to `<scratch>/jovian/venusian-lvgl` beside `<scratch>/venusian/topside` (a `git archive` of a committed topside) and a link `<scratch>/venusian/framework`; there add each as a path repository (`composer config repositories.topside '{"type": "path", "url": "../../venusian/topside", "options": {"versions": {"venusian/topside": "0.11.99"}}}'`, and the framework the same way) and run `composer update` under the PHP that loads ext-lvgl (`php84 $(which composer) update`).
-* Mac: `php84 -d memory_limit=128M vendor/bin/pest`, then `zhp -d memory_limit=128M -d pcov.enabled=0 vendor/bin/pest`.
-* After: delete the workbench. The repo keeps no `vendor/` and no lock file.
-* CI: `tests.yml` builds ext-lvgl from `php-io-extensions` (branch `0.11.x`), clones `VenusianPHP/topside` beside the checkout as a path repository, and runs the suite on PHP 8.4 and 8.5, Ubuntu 24.04.[^ci]
-* A test names the behavior it protects. Break that logic once before trusting the test.
+Use PHP CLI with ext-lvgl and ext-posi 0.12.x. POSI provides the native test buffers and the process route's shared memory. The standard posix module alone cannot supply these functions. Enable both extensions in scanned INI files so child PHP processes load them too.
 
-[^pest]: tests/Pest.php
-[^support]: tests/Support
-[^ci]: tests.yml
+Install `fonts-dejavu-core` on Ubuntu for DejaVu Sans. The macOS fixture uses Arial. The extension provides both LVGL font loaders. No separate PHP FreeType module or display hardware is needed.
+
+From the package root, use a disposable copy for each PHP version.
+
+```bash
+php --ri lvgl
+php --ri posi
+workbench="$(mktemp -d)"
+cp -R composer.json phpunit.xml config src tests "$workbench/"
+cd "$workbench"
+composer update --prefer-stable --no-interaction --no-progress
+php -d memory_limit=128M vendor/bin/pest --ci
+```
+
+Check shared scenes, target ownership, PNG and JPEG decoding, both font loaders, text and partial pixel conversions. Process tests run on NTS. Without ext-parallel the thread scene and two thread line cases skip. Paragraph tests still check process output. Use ZTS with ext-parallel for all routes. Discard the workbench afterwards.
+
+# CI
+
+[tests.yml](../../.github/workflows/tests.yml) runs three Ubuntu 24.04 jobs on PHP 8.4, 8.5 and 8.6. It installs the PNG, JPEG and FreeType development libraries and the test font. Each job builds LVGL and POSI from 0.12.x, checks both loaded versions and resolves published Composer packages.
+
+On pushes to main, each job checks the latest default-branch push for the same workflow and exact commit. Only a verified success skips the build and tests. Pull requests and manual dispatches run fresh tests. Superseded runs cancel per event and ref. Tags skip the suite.

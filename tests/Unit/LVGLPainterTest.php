@@ -24,7 +24,7 @@ it('paints every shared scene through the thread route', function () {
 
     expect($run['timed_out'])->toBeFalse('The thread route hung.')
         ->and($run['result'])->toBe(['failures' => []], $run['output']);
-});
+})->skip(! extension_loaded('parallel'), 'the thread route runs in a parallel\\Runtime, which needs ext-parallel on a thread-safe PHP');
 
 it('paints every shared scene through the process route', function () {
     $run = WatchedScript::run(dirname(__DIR__).'/Fixtures/routed-scenes.php', ['process'], 120.0);

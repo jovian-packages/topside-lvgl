@@ -2,51 +2,112 @@ name: tests
 
 on:
   push:
+    branches: ['**']
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   tests:
     runs-on: ubuntu-24.04
-
     strategy:
       fail-fast: false
       matrix:
-        php: [8.4, 8.5]
+        php: ['8.4', '8.5', '8.6']
 
     name: PHP ${{ matrix.php }}
-
     steps:
+      # Keep the release check inside the three Ubuntu jobs.
+      - name: Check the development branch result
+        id: lookup
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEVELOPMENT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ -z "$DEVELOPMENT_BRANCH" || "$DEVELOPMENT_BRANCH" == main ]]; then
+            echo "No separate development branch. Running the matrix."
+            exit 0
+          fi
+
+          # Only the latest push run for this exact commit can satisfy main.
+          if url=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs" \
+            -f branch="$DEVELOPMENT_BRANCH" -f head_sha="$GITHUB_SHA" -f event=push -f per_page=1 \
+            --jq '.workflow_runs[0] | select(.status == "completed" and .conclusion == "success") | .html_url // empty'); then
+            if [[ -n "$url" ]]; then
+              echo "reuse=true" >> "$GITHUB_OUTPUT"
+              echo "Reusing [successful tests]($url) for \`$GITHUB_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "No successful development run for $GITHUB_SHA. Running the matrix."
+            fi
+          else
+            echo "::warning::Could not verify the development run. Running the matrix."
+          fi
+
       - uses: actions/checkout@v5
+        if: steps.lookup.outputs.reuse != 'true'
 
       - uses: shivammathur/setup-php@v2
+        if: steps.lookup.outputs.reuse != 'true'
         with:
           php-version: ${{ matrix.php }}
-          extensions: dom, curl, libxml, mbstring, zip
+          extensions: dom, curl, libxml, mbstring, posix, zip
           tools: composer
           coverage: none
+        env:
+          update: true
 
-      - name: Build ext-lvgl
+      - name: Check PHP and install the build tools and test font
+        if: steps.lookup.outputs.reuse != 'true'
+        env:
+          PHP_SERIES: ${{ matrix.php }}
         run: |
+          php -r 'if (PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION !== getenv("PHP_SERIES")) {
+            fwrite(STDERR, "Unexpected PHP ".PHP_VERSION.PHP_EOL);
+            exit(1);
+          }'
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config
-          for ext in lvgl; do
-            git clone --depth 1 --branch 0.11.x "https://github.com/php-io-extensions/$ext.git" "../ext-$ext"
-            (cd "../ext-$ext" && phpize && ./configure "--enable-$ext" && make -j"$(nproc)")
-            echo "extension=$(realpath ../ext-$ext)/modules/$ext.so" | sudo tee "$(php -r 'echo PHP_CONFIG_FILE_SCAN_DIR;')/99-$ext.ini"
-            php --ri "$ext" | head -3
-          done
-      - name: Checkout venusian/topside
-        run: git clone --depth 1 --branch 0.11.x https://github.com/VenusianPHP/topside.git ../topside
+          sudo apt-get install -y build-essential pkg-config libpng-dev libjpeg-dev libfreetype-dev fonts-dejavu-core
+          test -r /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
 
-      - name: Resolve venusian/topside from the checkout
+      - name: Build LVGL and POSI for the selected PHP
+        if: steps.lookup.outputs.reuse != 'true'
         run: |
-          composer config repositories.topside '{"type": "path", "url": "../topside", "options": {"symlink": false}}'
+          ini="$RUNNER_TEMP/lvgl-ini"
+          mkdir -p "$ini"
+          for ext in lvgl posi; do
+            src="$RUNNER_TEMP/ext-$ext"
+            git clone --depth 1 --branch 0.12.x "https://github.com/php-io-extensions/$ext.git" "$src"
+            (cd "$src" && phpize && ./configure "--enable-$ext" && make -j"$(nproc)")
+            test -s "$src/modules/$ext.so"
+            echo "extension=$src/modules/$ext.so" > "$ini/99-$ext.ini"
+          done
+          # Keep the normal CLI configuration and let child PHP processes inherit both modules.
+          echo "PHP_INI_SCAN_DIR=${PHP_INI_SCAN_DIR:-}:$ini" >> "$GITHUB_ENV"
+
+      - name: Verify native extensions before Composer
+        if: steps.lookup.outputs.reuse != 'true'
+        run: |
+          php -r 'foreach (["lvgl", "posi"] as $ext) {
+            $version = phpversion($ext);
+            if (!$version || !str_starts_with($version, "0.12.")) {
+              fwrite(STDERR, "Expected ext-$ext 0.12.x, got ".($version ?: "missing").PHP_EOL);
+              exit(1);
+            }
+            echo "ext-$ext $version", PHP_EOL;
+          }'
 
       - name: Install Composer dependencies
+        if: steps.lookup.outputs.reuse != 'true'
         run: composer update --prefer-stable --no-interaction --no-progress
 
-      - name: Execute tests
-        run: php -d memory_limit=128M vendor/bin/pest
+      - name: Run the LVGL suite
+        if: steps.lookup.outputs.reuse != 'true'
+        run: php -d memory_limit=128M vendor/bin/pest --ci

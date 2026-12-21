@@ -573,7 +573,7 @@ class LVGLPainter extends Painter
                 return;
             }
 
-            $opaque = new LinearGradient(0.0, 0.0, 1.0, 0.0, [new ColorStop(0.0, 0xFFFFFFFF), new ColorStop(1.0, 0xFFFFFFFF)]);
+            $opaque = new LinearGradient(0.0, 0.0, 1.0, 0.0, [new ColorStop(0.0, 0xFF << 24 | 0xFFFFFF), new ColorStop(1.0, 0xFF << 24 | 0xFFFFFF)]);
 
             $this->drawThroughMask(
                 fn(lv_layer_t $layer) => $this->strokePath($layer, $path, $stroke, $opaque, BlendMode::NORMAL, $transform),
@@ -646,7 +646,7 @@ class LVGLPainter extends Painter
         $api->clearDrawBuf($buf);
         $canvas = $api->createCanvas($buf);
         $layer = $api->beginCanvasLayer($canvas);
-        $api->drawLabel($layer, $run['font'], $run['text'], 0xFFFFFFFF, 0, 0, $run['width'] - 1, $run['height'] - 1, $run['flag'], $run['align']);
+        $api->drawLabel($layer, $run['font'], $run['text'], 0xFF << 24 | 0xFFFFFF, 0, 0, $run['width'] - 1, $run['height'] - 1, $run['flag'], $run['align']);
         $api->finishCanvasLayer($canvas, $layer);
         $this->frame_temp_canvases[] = $canvas;
         $this->frame_temp_bufs[] = $buf;

@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-21
+
+* **0.12.0** adds POSI as a development requirement. Three Ubuntu jobs build LVGL and POSI from 0.12.x. Local macOS runs on PHP 8.4.29, 8.5.14 and 8.6.1 NTS each passed 22 tests with 186 assertions and three thread skips. PHP 8.4.29 ZTS with parallel passed all 25 tests with 198 assertions. See [testing](runbooks/testing.md).
+
 ## 2026-12-07
 
 * Fixed: an image whose pixels are refused with an `ImageException` is left out and reported, and the rest of the frame is drawn; the exception dropped the frame. `ImagesTest.php` gains 2 tests, which failed before. 198 passed on PHP 8.4 NTS and ZTS on macOS arm64 and 8.4 NTS on Linux x86_64, with topside 204ec2f; each of 5 breaks fails it. [engine](architecture/engine.md)

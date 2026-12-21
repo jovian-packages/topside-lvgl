@@ -2,11 +2,17 @@
 okf_version: "0.2"
 ---
 
-# jovian/venusian-lvgl
+# jovian/topside-lvgl
 
-* [Engine](architecture/engine.md) - The lvgl engine as built: its pieces, what a frame holds, what each request does, and what drawing measured through execute(), with the group buffer decided by it.
-* [The lvgl driver](design/driver.md) - The design, approved: the one route through a 32-bit source and LVGL's image blend, the formats it states with their evidence, a frame and its display, the requests, finding what changed, region redraws, compiling a picture, group buffers, what LVGL cannot draw, release, how the suite reads a pixel, threads, and what was measured.
+[LVGLServiceProvider](../src/Providers/LVGLServiceProvider.php) registers painting, images, font loading, text setting and pixel conversion as `lvgl`.
 
-# Runbooks
+- [Library lifetime](../src/LVGLLibraryHold.php) is shared by the package on each thread. The first holder initialises LVGL and creates a display. The last holder shuts it down.
+- [Painting](../src/Painting/LVGLPainter.php) uses an owned or borrowed ARGB8888 buffer. Topside supplies the command buffer and manages routing.
+- [Images](../src/Images/LVGLImagesAPI.php) opens files through LVGL's POSIX drive, checks decoding and draws into a premultiplied buffer.
+- [Text](../src/Fonts/LVGLText.php) measures UTF-8 lines and paragraphs with FreeType or TinyTTF. LVGL maps text to glyphs when drawing the label.
+- [Pixel conversion](../src/Muxing/LVGLPixelConverter.php) handles RGB565 byte order and one-bit pages independently of the painting driver.
+- [Testing](runbooks/testing.md) covers local setup, routed workers and CI. See the [log](log.md) for changes.
 
-* [Testing](runbooks/testing.md) - Pixels read one at a time through LVGL with the memory's true format; each format, each capability both ways, a frame's life; a workbench with path repositories to topside and the framework; zhp and CI.
+## Earlier architecture
+
+The [engine notes](architecture/engine.md) and [driver design](design/driver.md) document the earlier implementation. Use the source links above for 0.12.

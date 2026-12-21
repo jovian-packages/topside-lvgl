@@ -6,10 +6,12 @@ use ReflectionException;
 use Voyager\Contracts\Core\FrameworkCore;
 use Surface\Fonts\FontLoadingManager;
 use Surface\Fonts\TextSettingManager;
+use Surface\Muxing\PixelMuxerManager;
 use Voyager\NutsAndBolts\ServiceProvider;
 use Jovian\Graphics\LVGL\Fonts\LVGLText;
 use Jovian\Graphics\LVGL\Fonts\LVGLFontLoader;
 use Jovian\Graphics\LVGL\Images\LVGLImageBridge;
+use Jovian\Graphics\LVGL\Muxing\LVGLPixelConverter;
 use Jovian\Graphics\LVGL\Painting\LVGLPaintingBridge;
 
 class LVGLServiceProvider extends ServiceProvider
@@ -23,6 +25,7 @@ class LVGLServiceProvider extends ServiceProvider
         $this->registerSingletons();
         $this->registerFontLoader();
         $this->registerTextSetter();
+        $this->registerPixelConverter();
     }
 
     public function boot(): void
@@ -97,6 +100,17 @@ class LVGLServiceProvider extends ServiceProvider
                 'lvgl',
                 fn(FrameworkCore $app) => new LVGLText($app),
             ),
+        );
+    }
+
+    /**
+     * Adds this library's pixel converter to topside's manager, for config.muxing.drivers to name.
+     */
+    protected function registerPixelConverter(): void
+    {
+        $this->callAfterResolving(
+            PixelMuxerManager::class,
+            fn(PixelMuxerManager $muxers) => $muxers->extend('lvgl', fn() => new LVGLPixelConverter()),
         );
     }
 }

@@ -5,7 +5,7 @@ namespace Jovian\Graphics\LVGL;
 use lv_display_t;
 
 /**
- * The one LVGL of this thread, shared by the painting bridge and the image bridge. LVGL does not count
+ * The one LVGL of this thread, shared by everything in this package that uses it. LVGL does not count
  * lv_init() calls, and one lv_deinit() ends it for every caller, so the first take() starts it and makes
  * its display and the last drop() ends it.
  */
