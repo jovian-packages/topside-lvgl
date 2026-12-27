@@ -1,7 +1,7 @@
 {
     "name": "jovian/topside-lvgl",
     "description": "LVGL Vector Graphics Engine integration for Venusian Topside (A VenusianPHP Framework)",
-    "version": "0.12.0",
+    "version": "0.12.1",
     "type": "library",
     "keywords": [
         "framework",

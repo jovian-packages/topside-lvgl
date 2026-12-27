@@ -30,6 +30,6 @@ Check shared scenes, target ownership, PNG and JPEG decoding, both font loaders,
 
 # CI
 
-[tests.yml](../../.github/workflows/tests.yml) runs three Ubuntu 24.04 jobs on PHP 8.4, 8.5 and 8.6. It installs the PNG, JPEG and FreeType development libraries and the test font. Each job builds LVGL and POSI from 0.12.x, checks both loaded versions and resolves published Composer packages.
+[tests.yml](../../.github/workflows/tests.yml) runs three jobs: Sequoia, Noble Arm64 and Noble x86. Each runs PHP 8.4, 8.5 and 8.6, NTS and ZTS, through `.github/scripts/cells.sh` on macOS and `.github/scripts/linux-cells.sh` in an `ubuntu:noble` container. Sequoia runs on the runner the variable `RUNNER_MACOS_15` names. Pull requests, and every run while the variable is unset, use GitHub's own. The extensions come from php-io-extensions/tap on macOS and from the php-io-extensions apt repository on Noble. ZTS PHPs load parallel, so the painting-thread tests run there, and any skip on ZTS fails that PHP. Every PHP runs even after one fails.
 
-On pushes to main, each job checks the latest default-branch push for the same workflow and exact commit. Only a verified success skips the build and tests. Pull requests and manual dispatches run fresh tests. Superseded runs cancel per event and ref. Tags skip the suite.
+A push to main reuses the latest default-branch push result only when that run succeeded at the exact commit. Pull requests and manual dispatches always run fresh tests. Superseded runs are cancelled by event and ref. Tags do not trigger this workflow.

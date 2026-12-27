@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-26
+
+* **0.12.1**: CI has three jobs, Sequoia, Noble Arm64 and Noble x86, each with all six PHPs. The extensions come from brew and apt. The suite passed on all six PHPs on a Mac, the thread tests included on ZTS; the Noble jobs have not run yet. [testing](runbooks/testing.md)
+
 ## 2026-12-21
 
 * **0.12.0** adds POSI as a development requirement. Three Ubuntu jobs build LVGL and POSI from 0.12.x. Local macOS runs on PHP 8.4.29, 8.5.14 and 8.6.1 NTS each passed 22 tests with 186 assertions and three thread skips. PHP 8.4.29 ZTS with parallel passed all 25 tests with 198 assertions. See [testing](runbooks/testing.md).
